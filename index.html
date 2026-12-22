@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeGuard — Gra o bezpieczeństwie</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --bg-2: #ffffff;
+    --text: #1a1f2c;
+    --text-soft: #5a6278;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --accent: #f59e0b;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --border: #e2e8f0;
+    --shadow: 0 10px 30px rgba(0,0,0,0.08);
+    --radius: 14px;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1420;
+    --bg-2: #171d2c;
+    --text: #e6e9f2;
+    --text-soft: #9aa3b8;
+    --primary: #3b82f6;
+    --primary-dark: #60a5fa;
+    --accent: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --border: #262e42;
+    --shadow: 0 10px 30px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    transition: background 0.3s, color 0.3s;
+    line-height: 1.55;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    backdrop-filter: blur(10px);
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 1.25rem;
+    letter-spacing: 0.5px;
+  }
+  .logo-badge {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 1.2rem;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+  }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  button, .btn {
+    font-family: inherit;
+    border: 1px solid var(--border);
+    background: var(--bg-2);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover, .btn:hover { transform: translateY(-1px); border-color: var(--primary); }
+  .btn-primary {
+    background: var(--primary); color: white; border-color: var(--primary);
+  }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-accent { background: var(--accent); color: #1a1f2c; border-color: var(--accent); }
+  .btn-danger { background: var(--danger); color: white; border-color: var(--danger); }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 20px 80px;
+  }
+  .hero {
+    background: linear-gradient(135deg, var(--primary), #7c3aed);
+    color: white;
+    border-radius: var(--radius);
+    padding: 36px 28px;
+    margin-bottom: 24px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: "🛡️";
+    position: absolute;
+    right: -20px; bottom: -40px;
+    font-size: 12rem;
+    opacity: 0.12;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 2rem; }
+  .hero p { margin: 0; opacity: 0.95; max-width: 700px; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .stat {
+    background: rgba(255,255,255,0.15);
+    border-radius: 10px;
+    padding: 12px;
+    backdrop-filter: blur(10px);
+  }
+  .stat-num { font-size: 1.5rem; font-weight: 800; }
+  .stat-label { font-size: 0.8rem; opacity: 0.9; }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .menu-card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    cursor: pointer;
+    transition: all 0.25s;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+  }
+  .menu-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--primary);
+  }
+  .menu-card .icon {
+    font-size: 2.2rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .menu-card h3 { margin: 0 0 6px; font-size: 1.1rem; }
+  .menu-card p { margin: 0; color: var(--text-soft); font-size: 0.9rem; }
+
+  .view { display: none; animation: fadeIn 0.3s; }
+  .view.active { display: block; }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    margin: 0 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .card {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+  }
+  .card h3 { margin: 0 0 10px; }
+
+  /* Quiz */
+  .quiz-question {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  .quiz-options { display: grid; gap: 10px; }
+  .quiz-option {
+    padding: 14px 16px;
+    background: var(--bg);
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    font-size: 0.95rem;
+  }
+  .quiz-option:hover { border-color: var(--primary); }
+  .quiz-option.correct { border-color: var(--success); background: rgba(22,163,74,0.1); }
+  .quiz-option.wrong { border-color: var(--danger); background: rgba(220,38,38,0.1); }
+  .quiz-progress {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .quiz-progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+    transition: width 0.4s;
+  }
+  .quiz-feedback {
+    padding: 12px;
+    border-radius: 10px;
+    margin-top: 14px;
+    font-size: 0.92rem;
+  }
+  .feedback-ok { background: rgba(22,163,74,0.12); color: var(--success); border: 1px solid var(--success); }
+  .feedback-bad { background: rgba(220,38,38,0.12); color: var(--danger); border: 1px solid var(--danger); }
+
+  /* Backpack */
+  .backpack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.88rem;
+  }
+  .item:hover { transform: scale(1.03); }
+  .item.packed {
+    background: rgba(22,163,74,0.15);
+    border-color: var(--success);
+  }
+  .item .emoji { font-size: 1.6rem; display: block; margin-bottom: 4px; }
+
+  /* Scenarios */
+  .scenario-card {
+    background: var(--bg-2);
+    border-left: 4px solid var(--accent);
+    padding: 16px 18px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .scenario-card:hover { transform: translateX(4px); }
+  .scenario-card.open { border-left-color: var(--primary); }
+  .scenario-details {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+    display: none;
+  }
+  .scenario-card.open .scenario-details { display: block; }
+  .scenario-details ul { padding-left: 20px; margin: 8px 0; }
+
+  /* Resources */
+  .resource-list { display: grid; gap: 10px; }
+  .resource-item {
+    background: var(--bg-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .resource-item a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .resource-item a:hover { text-decoration: underline; }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.75rem;
+    color: var(--text-soft);
+    margin-right: 4px;
+  }
+
+  /* Search */
+  .search-box {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-2);
+    color: var(--text);
+    font-size: 0.95rem;
+    margin-bottom: 14px;
+    font-family: inherit;
+  }
+  .search-box:focus { outline: 2px solid var(--primary); }
+
+  /* Footer */
+  footer {
+    background: var(--bg-2);
+    border-top: 1px solid var(--border);
+    padding: 24px 20px;
+    text-align: center;
+    color: var(--text-soft);
+    font-size: 0.9rem;
+  }
+  footer a { color: var(--primary); text-decoration: none; font-weight: 600; }
+  footer a:hover { text-decoration: underline; }
+  .disclaimer {
+    max-width: 800px;
+    margin: 12px auto 0;
+    font-size: 0.8rem;
+    opacity: 0.8;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--text);
+    color: var(--bg);
+    padding: 10px 18px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Music indicator */
+  .music-indicator {
+    display: inline-flex;
+    gap: 2px;
+    align-items: flex-end;
+    height: 16px;
+  }
+  .music-indicator span {
+    width: 3px;
+    background: var(--primary);
+    border-radius: 2px;
+    animation: bar 1s infinite ease-in-out;
+  }
+  .music-indicator span:nth-child(1) { animation-delay: 0s; height: 40%; }
+  .music-indicator span:nth-child(2) { animation-delay: 0.2s; height: 80%; }
+  .music-indicator span:nth-child(3) { animation-delay: 0.4s; height: 60%; }
+  .music-indicator span:nth-child(4) { animation-delay: 0.6s; height: 90%; }
+  .music-indicator.paused span { animation-play-state: paused; }
+  @keyframes bar {
+    0%, 100% { transform: scaleY(0.4); }
+    50% { transform: scaleY(1); }
+  }
+
+  @media (max-width: 600px) {
+    .hero h1 { font-size: 1.5rem; }
+    .hero { padding: 24px 20px; }
+    .logo { font-size: 1.05rem; }
+    .section-title { font-size: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-badge">🛡️</div>
+    <div>SafeGuard</div>
+  </div>
+  <div class="controls">
+    <button id="musicBtn" title="Muzyka w tle">
+      <span class="music-indicator paused" id="musicInd">
+        <span></span><span></span><span></span><span></span>
+      </span>
+      <span id="musicLabel">Muzyka</span>
+    </button>
+    <button id="sfxBtn" title="Efekty dźwiękowe">🔊 SFX</button>
+    <button id="themeBtn" title="Tryb ciemny/jasny">🌙</button>
+  </div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="view active" id="view-home">
+    <div class="hero">
+      <h1>Bezpieczeństwo w Twoich rękach</h1>
+      <p>Gra edukacyjna o ochronie własnej, BHP, przygotowaniach na sytuacje kryzysowe i codziennych nawykach, które ratują życie. Ucz się, ćwicz, bądź przygotowany.</p>
+      <div class="stats">
+        <div class="stat"><div class="stat-num" id="statScore">0</div><div class="stat-label">Punkty</div></div>
+        <div class="stat"><div class="stat-num" id="statQuiz">0</div><div class="stat-label">Quizów ukończonych</div></div>
+        <div class="stat"><div class="stat-num" id="statItems">0</div><div class="stat-label">Spakowanych rzeczy</div></div>
+        <div class="stat"><div class="stat-num" id="statScen">0</div><div class="stat-label">Przeczytanych scenariuszy</div></div>
+      </div>
+    </div>
+
+    <div class="menu-grid">
+      <div class="menu-card" data-view="quiz">
+        <span class="icon">🧠</span>
+        <h3>Quiz wiedzy</h3>
+        <p>Sprawdź swoją wiedzę o bezpieczeństwie, pierwszej pomocy i BHP.</p>
+      </div>
+      <div class="menu-card" data-view="backpack">
+        <span class="icon">🎒</span>
+        <h3>Plecak ewakuacyjny</h3>
+        <p>Skompletuj niezbędne rzeczy na wypadek nagłej ewakuacji.</p>
+      </div>
+      <div class="menu-card" data-view="scenarios">
+        <span class="icon">🚨</span>
+        <h3>Sytuacje krytyczne</h3>
+        <p>Pożar, brak prądu, naruszenie przestrzeni powietrznej, wypadki przy pracy.</p>
+      </div>
+      <div class="menu-card" data-view="habits">
+        <span class="icon">✅</span>
+        <h3>Codzienne nawyki</h3>
+        <p>Proste przyzwyczajenia zwiększające Twoje bezpieczeństwo.</p>
+      </div>
+      <div class="menu-card" data-view="resources">
+        <span class="icon">📚</span>
+        <h3>Zasoby i linki</h3>
+        <p>Oficjalne materiały, wykłady, publikacje, fora i grupy.</p>
+      </div>
+      <div class="menu-card" data-view="about">
+        <span class="icon">ℹ️</span>
+        <h3>O grze</h3>
+        <p>Informacje o autorze, źródłach i przeznaczeniu gry.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="view" id="view-quiz">
+    <h2 class="section-title">🧠 Quiz wiedzy o bezpieczeństwie</h2>
+    <div class="card">
+      <div class="quiz-progress"><div class="quiz-progress-bar" id="quizBar" style="width:0%"></div></div>
+      <div id="quizCounter" style="color:var(--text-soft); font-size:0.9rem; margin-bottom:10px;"></div>
+      <div class="quiz-question" id="quizQuestion"></div>
+      <div class="quiz-options" id="quizOptions"></div>
+      <div id="quizFeedback"></div>
+      <div style="margin-top:16px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-primary" id="quizNext" style="display:none;">Następne pytanie →</button>
+        <button id="quizRestart" style="display:none;">🔄 Restart</button>
+        <button onclick="showView('home')">← Powrót</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BACKPACK -->
+  <section class="view" id="view-backpack">
+    <h2 class="section-title">🎒 Plecak ewakuacyjny</h2>
+    <div class="card">
+      <p>Zaznacz elementy, które już masz w swoim plecaku ewakuacyjnym. Rekomendacje oparte na wytycznych <strong>Rządowego Centrum Bezpieczeństwa (RCB)</strong> oraz <strong>Polskiego Czerwonego Krzyża (PCK)</strong>.</p>
+      <div style="margin:10px 0; font-weight:600;">Spakowane: <span id="packedCount">0</span> / <span id="totalCount">0</span></div>
+      <div class="backpack-grid" id="backpackGrid"></div>
+      <div style="margin-top:16px;">
+        <button id="resetBackpack">🗑️ Wyczyść wybór</button>
+        <button onclick="showView('home')">← Powrót</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCENARIOS -->
+  <section class="view" id="view-scenarios">
+    <h2 class="section-title">🚨 Sytuacje krytyczne</h2>
+    <input type="text" class="search-box" id="scenarioSearch" placeholder="🔍 Szukaj scenariusza (np. pożar, prąd, BHP)...">
+    <div id="scenarioList"></div>
+    <div style="margin-top:16px;"><button onclick="showView('home')">← Powrót</button></div>
+  </section>
+
+  <!-- HABITS -->
+  <section class="view" id="view-habits">
+    <h2 class="section-title">✅ Codzienne nawyki bezpieczeństwa</h2>
+    <div class="card">
+      <p>Małe przyzwyczajenia, które mogą uratować życie — Twoje i Twoich bliskich.</p>
+    </div>
+    <div id="habitsList"></div>
+    <div style="margin-top:16px;"><button onclick="showView('home')">← Powrót</button></div>
+  </section>
+
+  <!-- RESOURCES -->
+  <section class="view" id="view-resources">
+    <h2 class="section-title">📚 Zasoby, fora i materiały</h2>
+    <input type="text" class="search-box" id="resourceSearch" placeholder="🔍 Szukaj zasobu...">
+    <div class="resource-list" id="resourceList"></div>
+    <div style="margin-top:16px;"><button onclick="showView('home')">← Powrót</button></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="view" id="view-about">
+    <h2 class="section-title">ℹ️ O grze</h2>
+    <div class="card">
+      <h3>SafeGuard — gra edukacyjna o bezpieczeństwie</h3>
+      <p>Aplikacja przeglądarkowa pełniąca funkcję rozrywkową, informacyjną i edukacyjną. Została stworzona dla osób w różnym wieku, które chcą zadbać o własne bezpieczeństwo, higienę pracy oraz przygotować się na sytuacje kryzysowe.</p>
+      <p><strong>Autor:</strong> Damian Kita<br>
+      <strong>Linki:</strong> <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">linktr.ee/kitadamian</a></p>
+      <p><strong>Odbiorcy:</strong> osoby zainteresowane bezpieczeństwem, BHP, przetrwaniem, gotowością kryzysową oraz ciekawostkami z tych dziedzin.</p>
+      <h4>⚠️ Ważna uwaga</h4>
+      <p>Treści zawarte w grze mają charakter <strong>edukacyjny i informacyjny</strong> i opierają się na ogólnodostępnych, publicznych wytycznych instytucji takich jak RCB, PCK, PIP, CIOP-PIB, WHO czy FEMA. Nie zastępują one profesjonalnego szkolenia BHP, kursów pierwszej pomocy ani oficjalnych komunikatów służb. W sytuacjach bezpośredniego zagrożenia zawsze dzwoń pod <strong>112</strong>.</p>
+      <h4>📌 O źródłach</h4>
+      <p>W grze używam odnośników do oficjalnych stron instytucji publicznych. Nie zmyślam treści — jeśli nie mam pewności co do konkretnego dokumentu, nie podaję go. Wszystkie linki prowadzą do domen instytucjonalnych (.gov.pl, .pl organizacji publicznych, who.int, fema.gov). Jeśli któryś link zmienił adres — proszę o informację.</p>
+    </div>
+    <div style="margin-top:16px;"><button onclick="showView('home')">← Powrót</button></div>
+  </section>
+</main>
+
+<footer>
+  <div>© 2026 SafeGuard · Autor: <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">Damian Kita</a></div>
+  <div class="disclaimer">Gra edukacyjna. Nie zastępuje profesjonalnego szkolenia. W zagrożeniu dzwoń <strong>112</strong>.</div>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ============ AUDIO ============
+let audioCtx = null;
+let musicNodes = [];
+let musicPlaying = false;
+let sfxEnabled = true;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function startMusic() {
+  initAudio();
+  if (musicPlaying) return;
+  musicPlaying = true;
+  document.getElementById('musicInd').classList.remove('paused');
+  document.getElementById('musicLabel').textContent = 'Muzyka ✓';
+
+  // Ambient pad - generowana proceduralnie muzyka w tle
+  const master = audioCtx.createGain();
+  master.gain.value = 0.0;
+  master.gain.linearRampToValueAtTime(0.08, audioCtx.currentTime + 2);
+  master.connect(audioCtx.destination);
+
+  // Akordy w pętli - spokojna, ambientowa muzyka
+  const chords = [
+    [220, 277.18, 329.63], // Am
+    [196, 246.94, 293.66], // G
+    [174.61, 220, 261.63], // F
+    [164.81, 207.65, 246.94] // E
+  ];
+  let chordIdx = 0;
+
+  function playChord() {
+    if (!musicPlaying) return;
+    const chord = chords[chordIdx % chords.length];
+    chordIdx++;
+    chord.forEach(freq => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.value = 0;
+      gain.gain.linearRampToValueAtTime(0.15, audioCtx.currentTime + 1.5);
+      gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 4);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 4);
+      musicNodes.push(osc);
+    });
+    setTimeout(playChord, 4000);
+  }
+  playChord();
+
+  // Delikatny bas
+  const bass = audioCtx.createOscillator();
+  const bassGain = audioCtx.createGain();
+  bass.type = 'triangle';
+  bass.frequency.value = 55;
+  bassGain.gain.value = 0.05;
+  bass.connect(bassGain);
+  bassGain.connect(master);
+  bass.start();
+  musicNodes.push(bass, master);
+}
+
+function stopMusic() {
+  musicPlaying = false;
+  document.getElementById('musicInd').classList.add('paused');
+  document.getElementById('musicLabel').textContent = 'Muzyka';
+  musicNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect(); } catch(e){} });
+  musicNodes = [];
+}
+
+function playSfx(type) {
+  if (!sfxEnabled) return;
+  initAudio();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+  if (type === 'click') {
+    osc.frequency.value = 600;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+    osc.start(now); osc.stop(now + 0.1);
+  } else if (type === 'correct') {
+    osc.frequency.setValueAtTime(523, now);
+    osc.frequency.setValueAtTime(659, now + 0.1);
+    osc.frequency.setValueAtTime(784, now + 0.2);
+    osc.type = 'triangle';
+    gain.gain.setValueAtTime(0.15, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+    osc.start(now); osc.stop(now + 0.4);
+  } else if (type === 'wrong') {
+    osc.frequency.setValueAtTime(300, now);
+    osc.frequency.setValueAtTime(200, now + 0.15);
+    osc.type = 'sawtooth';
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.start(now); osc.stop(now + 0.3);
+  } else if (type === 'complete') {
+    [523, 659, 784, 1047].forEach((f, i) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.frequency.value = f; o.type = 'triangle';
+      g.gain.setValueAtTime(0, now + i*0.1);
+      g.gain.linearRampToValueAtTime(0.12, now + i*0.1 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + i*0.1 + 0.3);
+      o.start(now + i*0.1); o.stop(now + i*0.1 + 0.3);
+    });
+  }
+}
+
+// ============ UI ============
+function showView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  playSfx('click');
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  document.getElementById('themeBtn').textContent = next === 'dark' ? '☀️' : '🌙';
+  playSfx('click');
+  localStorage.setItem('theme', next);
+});
+
+document.getElementById('musicBtn').addEventListener('click', () => {
+  if (musicPlaying) stopMusic(); else startMusic();
+});
+
+document.getElementById('sfxBtn').addEventListener('click', () => {
+  sfxEnabled = !sfxEnabled;
+  document.getElementById('sfxBtn').textContent = sfxEnabled ? '🔊 SFX' : '🔇 SFX';
+  if (sfxEnabled) playSfx('click');
+});
+
+document.querySelectorAll('.menu-card').forEach(c => {
+  c.addEventListener('click', () => showView(c.dataset.view));
+});
+
+// ============ STATE ============
+let state = {
+  score: 0, quizzesDone: 0, packedItems: [], scenariosRead: []
+};
+try {
+  const saved = localStorage.getItem('safeguard_state');
+  if (saved) state = { ...state, ...JSON.parse(saved) };
+} catch(e){}
+function saveState() {
+  try { localStorage.setItem('safeguard_state', JSON.stringify(state)); } catch(e){}
+  updateStats();
+}
+function updateStats() {
+  document.getElementById('statScore').textContent = state.score;
+  document.getElementById('statQuiz').textContent = state.quizzesDone;
+  document.getElementById('statItems').textContent = state.packedItems.length;
+  document.getElementById('statScen').textContent = state.scenariosRead.length;
+}
+updateStats();
+
+// ============ QUIZ ============
+const quizQuestions = [
+  {
+    q: "Jaki jest europejski numer alarmowy?",
+    options: ["997", "998", "112", "999"],
+    correct: 2,
+    explanation: "112 to europejski numer alarmowy, czynny 24/7, bezpłatny. Łączy z centrami powiadamiania ratunkowego."
+  },
+  {
+    q: "Ile litrów wody na osobę na dobę zaleca się mieć w plecaku ewakuacyjnym (minimum)?",
+    options: ["0,5 l", "2–3 l", "10 l", "Woda nie jest potrzebna"],
+    correct: 1,
+    explanation: "Według wytycznych RCB i Czerwonego Krzyża należy zgromadzić minimum 2–3 litry wody na osobę na dobę."
+  },
+  {
+    q: "Co zrobić w pierwszej kolejności, gdy wybuchnie pożar w budynku?",
+    options: ["Otworzyć wszystkie okna", "Ewakuować się i zadzwonić pod 112", "Szukać gaśnicy zanim ktokolwiek ucieknie", "Ukryć się w szafie"],
+    correct: 1,
+    explanation: "Priorytet to ewakuacja ludzi i powiadomienie służb. Otwieranie okien potęguje pożar (dopływ tlenu)."
+  },
+  {
+    q: "Jak często należy wymieniać zapasy w plecaku ewakuacyjnym?",
+    options: ["Raz na 10 lat", "Nigdy", "Co najmniej raz na 6 miesięcy", "Co miesiąc"],
+    correct: 2,
+    explanation: "Zaleca się przegląd co najmniej raz na 6 miesięcy — sprawdzanie dat ważności żywności, leków, baterii."
+  },
+  {
+    q: "Która z tych czynności NIE jest elementem BHP przy pracy biurowej?",
+    options: ["Regulacja monitora na wysokość oczu", "Regularne przerwy od siedzenia", "Picie kawy przy komputerze co 5 minut", "Odpowiednie oświetlenie stanowiska"],
+    correct: 2,
+    explanation: "Nadmierne spożycie kofeiny nie jest zalecane. BHP biurowe to ergonomia, przerwy, oświetlenie, wentylacja."
+  },
+  {
+    q: "Co zrobić, gdy ogłoszone zostanie naruszenie przestrzeni powietrznej (sygnał alarmowy)?",
+    options: ["Wyjść na balkon zobaczyć co się dzieje", "Udać się do najbliższego schronu lub pomieszczenia chronionego", "Zadzwonić do rodziny przez godzinę", "Włączyć wszystkie światła w domu"],
+    correct: 1,
+    explanation: "Zgodnie z wytycznymi RCB — należy udać się do schronu lub pomieszczenia chronionego, wyłączyć światła, słuchać komunikatów."
+  },
+  {
+    q: "Jaka jest prawidłowa kolejność czynności przy pierwszej pomocy (algorytm)?",
+    options: ["Zadzwoń → uciskaj → udrożnij", "Zabezpiecz miejsce → sprawdź przytomność → udrożnij drogi oddechowe → wezwij pomoc → RKO", "Najpierw szukaj świadków", "Podaj wodę poszkodowanemu"],
+    correct: 1,
+    explanation: "Standardowy algorytm: bezpieczeństwo → ocena przytomności → drogi oddechowe → wezwanie pomocy → RKO jeśli trzeba."
+  },
+  {
+    q: "Jak długo można przechowywać gotowe dania w lodówce (maksymalnie, bezpiecznie)?",
+    options: ["1 tydzień", "2–3 dni", "Miesiąc", "Bez ograniczeń"],
+    correct: 1,
+    explanation: "Gotowe posiłki należy spożyć w ciągu 2–3 dni lub zamrozić. Dłuższe przechowywanie grozi zatruciem."
+  },
+  {
+    q: "Co to jest MSDS / karta charakterystyki?",
+    options: ["Dowód osobisty pracownika", "Dokument z informacjami o niebezpiecznej substancji chemicznej", "Umowa o pracę", "Faktura VAT"],
+    correct: 1,
+    explanation: "Karta charakterystyki (MSDS/SDS) to dokument zawierający informacje o właściwościach niebezpiecznej substancji chemicznej i zasadach postępowania z nią."
+  },
+  {
+    q: "Który z tych przedmiotów powinien znaleźć się w apteczce domowej?",
+    options: ["Antybiotyk na receptę", "Materiał opatrunkowy, środek odkażający, opatrunek uciskowy", "Strzykawki z lekami", "Tylko plastry"],
+    correct: 1,
+    explanation: "Podstawowa apteczka: opatrunki, bandaże, środek odkażający, nożyczki, rękawiczki, opatrunek uciskowy, koc termoizolacyjny."
+  }
+];
+
+let quizState = { idx: 0, answered: false };
+
+function renderQuiz() {
+  const q = quizQuestions[quizState.idx];
+  document.getElementById('quizCounter').textContent = `Pytanie ${quizState.idx + 1} z ${quizQuestions.length}`;
+  document.getElementById('quizBar').style.width = ((quizState.idx) / quizQuestions.length * 100) + '%';
+  document.getElementById('quizQuestion').textContent = q.q;
+  const opts = document.getElementById('quizOptions');
+  opts.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'quiz-option';
+    b.textContent = opt;
+    b.onclick = () => answerQuiz(i);
+    opts.appendChild(b);
+  });
+  document.getElementById('quizFeedback').innerHTML = '';
+  document.getElementById('quizNext').style.display = 'none';
+  quizState.answered = false;
+}
+
+function answerQuiz(i) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+  const q = quizQuestions[quizState.idx];
+  const opts = document.querySelectorAll('.quiz-option');
+  opts.forEach((o, idx) => {
+    if (idx === q.correct) o.classList.add('correct');
+    if (idx === i && i !== q.correct) o.classList.add('wrong');
+    o.onclick = null;
+  });
+  const fb = document.getElementById('quizFeedback');
+  if (i === q.correct) {
+    state.score += 10;
+    fb.innerHTML = `<div class="quiz-feedback feedback-ok">✅ Dobrze! ${q.explanation}</div>`;
+    playSfx('correct');
+  } else {
+    fb.innerHTML = `<div class="quiz-feedback feedback-bad">❌ Niestety nie. ${q.explanation}</div>`;
+    playSfx('wrong');
+  }
+  saveState();
+  if (quizState.idx < quizQuestions.length - 1) {
+    document.getElementById('quizNext').style.display = 'inline-flex';
+  } else {
+    state.quizzesDone++;
+    saveState();
+    playSfx('complete');
+    fb.innerHTML += `<div class="quiz-feedback feedback-ok" style="margin-top:10px;">🏆 Ukończyłeś quiz! Zdobyte punkty: ${state.score}</div>`;
+    document.getElementById('quizRestart').style.display = 'inline-flex';
+  }
+}
+
+document.getElementById('quizNext').addEventListener('click', () => {
+  quizState.idx++;
+  renderQuiz();
+});
+document.getElementById('quizRestart').addEventListener('click', () => {
+  quizState.idx = 0;
+  document.getElementById('quizRestart').style.display = 'none';
+  renderQuiz();
+});
+renderQuiz();
+
+// ============ BACKPACK ============
+const backpackItems = [
+  {emoji:"💧", name:"Woda (2–3 l/os.)"},
+  {emoji:"🥫", name:"Żywność długoterminowa"},
+  {emoji:"🩹", name:"Apteczka pierwszej pomocy"},
+  {emoji:"🔦", name:"Latarka + zapas baterii"},
+  {emoji:"📻", name:"Radio na baterie"},
+  {emoji:"🔋", name:"Powerbank"},
+  {emoji:"💊", name:"Leki na receptę (zapas)"},
+  {emoji:"📄", name:"Dokumenty w wodoodpornym etui"},
+  {emoji:"💵", name:"Gotówka (drobne nominały)"},
+  {emoji:"🔑", name:"Zapasowe klucze"},
+  {emoji:"🧥", name:"Ciepła odzież, kurtka"},
+  {emoji:"👟", name:"Wygodne buty"},
+  {emoji:"🛌", name:"Koc termoizolacyjny"},
+  {emoji:"🔪", name:"Scalpel / nóż wielofunkcyjny"},
+  {emoji:"🧴", name:"Środek odkażający"},
+  {emoji:"😷", name:"Maseczki ochronne"},
+  {emoji:"🪢", name:"Sznurek / taśma"},
+  {emoji:"🗺️", name:"Mapa lokalna (papierowa)"},
+  {emoji:"📱", name:"Ładowarka do telefonu"},
+  {emoji:"🧻", name:"Higiena (chusteczki, mydło)"},
+  {emoji:"🍼", name:"Artykuły dla dzieci / niemowląt"},
+  {emoji:"🐕", name:"Artykuły dla zwierząt"},
+  {emoji:"📿", name:"Świsty / gwizdek alarmowy"},
+  {emoji:"🧤", name:"Rękawice robocze"}
+];
+
+function renderBackpack() {
+  const grid = document.getElementById('backpackGrid');
+  grid.innerHTML = '';
+  backpackItems.forEach((it, i) => {
+    const div = document.createElement('div');
+    div.className = 'item' + (state.packedItems.includes(i) ? ' packed' : '');
+    div.innerHTML = `<span class="emoji">${it.emoji}</span><strong>${it.name}</strong>`;
+    div.onclick = () => {
+      const idx = state.packedItems.indexOf(i);
+      if (idx >= 0) state.packedItems.splice(idx, 1);
+      else state.packedItems.push(i);
+      saveState();
+      renderBackpack();
+      playSfx('click');
+    };
+    grid.appendChild(div);
+  });
+  document.getElementById('packedCount').textContent = state.packedItems.length;
+  document.getElementById('totalCount').textContent = backpackItems.length;
+}
+renderBackpack();
+
+document.getElementById('resetBackpack').addEventListener('click', () => {
+  state.packedItems = [];
+  saveState();
+  renderBackpack();
+  showToast('Wyczyszczono wybór');
+});
+
+// ============ SCENARIOS ============
+const scenarios = [
+  {
+    title: "🔥 Pożar w budynku",
+    tags: ["pożar", "ewakuacja", "dom"],
+    steps: [
+      "Zachowaj spokój — panika zabija.",
+      "Zadzwoń pod 112 lub 998 (straż pożarna).",
+      "Ewakuuj się nisko przy podłodze (dym unosi się do góry).",
+      "Zamknij za sobą drzwi (spowalnia ogień), nie zamykaj na klucz.",
+      "Nigdy nie używaj windy.",
+      "Jeśli nie możesz uciec — uszczelnij drzwi mokrym materiałem, sygnalizuj obecność z okna.",
+      "Nie otwieraj okien — dopływ tlenu podsycą ogień."
+    ]
+  },
+  {
+    title: "⚡ Brak prądu (blackout)",
+    tags: ["prąd", "blackout", "zima"],
+    steps: [
+      "Sprawdź, czy awaria jest lokalna (sąsiedzi), czy szersza.",
+      "Użyj latarek, nie świec (ryzyko pożaru).",
+      "Wyłącz urządzenia elektryczne z gniazdek (ochrona przed przepięciem).",
+      "Nie otwieraj niepotrzebnie lodówki — utrzyma chłód do 4h.",
+      "Zabezpiecz żywnię łatwo psującą się.",
+      "Jeśli używasz generatora — tylko na zewnątrz (tlenek węgla!)",
+      "Naładuj telefon, gdy tylko prąd wróci.",
+      "Słuchaj radia bateryjnego dla komunikatów."
+    ]
+  },
+  {
+    title: "✈️ Naruszenie przestrzeni powietrznej / alarm lotniczy",
+    tags: ["wojna", "alarm", "samoloty", "przestrzeń powietrzna"],
+    steps: [
+      "Zwróć uwagę na sygnał alarmowy (syrena modulowana — ogłaszanie alarmu).",
+      "Udaj się do najbliższego schronu lub pomieszczenia chronionego (piwnica, podziemie).",
+      "Jeśli nie ma schronu — pozostań w wewnętrznym pomieszczeniu, z dala od okien.",
+      "Zaciemnij okna, wyłącz światła.",
+      "Słuchaj komunikatów RCB / władz.",
+      "Miej pod ręką plecak ewakuacyjny i dokumenty.",
+      "Nie rozprzestrzeniaj niepotwierdzonych informacji."
+    ]
+  },
+  {
+    title: "🏭 Wypadek przy pracy",
+    tags: ["BHP", "praca", "wypadek"],
+    steps: [
+      "Zabezpiecz miejsce zdarzenia — usuń zagrożenie dla siebie i innych.",
+      "Wezwij pomoc (112) i służby BHP w firmie.",
+      "Nie przesuwaj poszkodowanego (chyba że bezpośrednie zagrożenie).",
+      "Jeśli poszkodowany nie oddycha — rozpocznij RKO (30 uciśnięć / 2 oddechy).",
+      "Przy krwotoku — ucisk bezpośredni, opatrunek uciskowy.",
+      "Zgłoś wypadek pracodawcy — obowiązek prawny.",
+      "Sporządź protokół powypadkowy (wzór w rozporządzeniu).",
+      "Każdy wypadek powinien być przeanalizowany — wyciągaj wnioski."
+    ]
+  },
+  {
+    title: "🌊 Powódź / podtopienie",
+    tags: ["powódź", "woda", "kataklizm"],
+    steps: [
+      "Śledź komunikaty IMGW i RCB.",
+      "Przenieś się na wyższe kondygnacje, nie do zamkniętej piwnicy.",
+      "Odłącz prąd i gaz, jeśli bezpieczne.",
+      "Nie przechodź przez płynącą wodę — 15 cm może powalić.",
+      "Nie pij wody z kranu bez przegotowania / potwierdzenia.",
+      "Po powodzi — dezynfekcja pomieszczeń, wyrzucenie zepsutej żywności.",
+      "Dokumentuj straty (zdjęcia) dla ubezpieczenia."
+    ]
+  },
+  {
+    title: "🌪️ Silny wiatr / nawałnica",
+    tags: ["wiatr", "burza", "nawałnica"],
+    steps: [
+      "Zostań w budynku, z dala od okien.",
+      "Zabezpiecz luźne przedmioty na zewnątrz (meble, donice).",
+      "Nie chroń się pod drzewami.",
+      "Odłącz urządzenia elektryczne (ryzyko przepięcia).",
+      "Po nawałnicy — uważaj na powalone drzewa i zerwane przewody.",
+      "Zgłoś szkodę do ubezpieczyciela."
+    ]
+  },
+  {
+    title: "☢️ Zagrożenie chemiczne / radiacyjne",
+    tags: ["chemia", "radiacja", "skażenie"],
+    steps: [
+      "Jeśli na zewnątrz — jak najszybciej do wnętrza budynku.",
+      "Zamknij okna, wyłącz wentylację, uszczelnij szczeliny.",
+      "Nie spożywaj żywności i wody z zewnątrz.",
+      "Słuchaj komunikatów władz — ewentualna ewakuacja lub jodowa profilaktyka.",
+      "Po ogłoszeniu końca zagrożenia — przestrzegaj zaleceń dotyczących żywności i wody."
+    ]
+  },
+  {
+    title: "🚗 Wypadek drogowy — jesteś świadkiem",
+    tags: ["wypadek", "droga", "pierwsza pomoc"],
+    steps: [
+      "Zabezpiecz miejsce: trójkąt ostrzegawczy (30–50 m za zdarzeniem w terenie zabudowanym, 100 m poza), kamizelka odblaskowa.",
+      "Zadzwoń pod 112 — podaj: co się stało, gdzie, ilu poszkodowanych, jaki stan.",
+      "Nie przesuwaj poszkodowanych (ryzyko urazów kręgosłupa).",
+      "Jeśli nie oddychają — RKO. Jeśli krwawią — tamuj krwawienie.",
+      "Bądź z poszkodowanym do przyjazdu służb, uspokajaj.",
+      "Nie podawaj nic do picia."
+    ]
+  }
+];
+
+function renderScenarios(filter = '') {
+  const list = document.getElementById('scenarioList');
+  list.innerHTML = '';
+  const f = filter.toLowerCase().trim();
+  const filtered = scenarios.filter(s =>
+    !f || s.title.toLowerCase().includes(f) || s.tags.some(t => t.includes(f))
+  );
+  if (!filtered.length) {
+    list.innerHTML = '<div class="card">Brak wyników dla: ' + filter + '</div>';
+    return;
+  }
+  filtered.forEach((s, idx) => {
+    const card = document.createElement('div');
+    card.className = 'scenario-card';
+    card.innerHTML = `
+      <strong>${s.title}</strong>
+      <div style="margin-top:6px;">${s.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      <div class="scenario-details">
+        <ol>${s.steps.map(st => `<li>${st}</li>`).join('')}</ol>
+      </div>
+    `;
+    card.onclick = () => {
+      card.classList.toggle('open');
+      if (card.classList.contains('open')) {
+        playSfx('click');
+        if (!state.scenariosRead.includes(idx)) {
+          state.scenariosRead.push(idx);
+          state.score += 2;
+          saveState();
+        }
+      }
+    };
+    list.appendChild(card);
+  });
+}
+renderScenarios();
+document.getElementById('scenarioSearch').addEventListener('input', e => renderScenarios(e.target.value));
+
+// ============ HABITS ============
+const habits = [
+  {emoji:"💧", title:"Pij wodę regularnie", desc:"Odwodnienie obniża koncentrację — zwiększa ryzyko wypadków."},
+  {emoji:"😴", title:"Śpij 7–9 godzin", desc:"Zmęczony pracownik to ryzyko wypadku. Badania PIP potwierdzają korelację."},
+  {emoji:"📱", title:"Nie używaj telefonu podczas chodzenia / jazdy", desc:"Rozproszenie to główna przyczyna wielu wypadków komunikacyjnych."},
+  {emoji:"🪑", title:"Co godzinę wstań od biurka", desc:"5 minut ruchu zmniejsza ryzyko chorób układu krążenia i bólu kręgosłupa."},
+  {emoji:"👁️", title:"Co 20 minut popatrz 20 sekund w dal (20-20-20)", desc:"Zasada ergonomii pracy z monitorem — chroni wzrok."},
+  {emoji:"🧯", title:"Sprawdź co 6 miesięcy gaśnicę i czujniki dymu", desc:"Sprawny sprzęt ratuje życie. Przeterminowana gaśnica to iluzja bezpieczeństwa."},
+  {emoji:"🚪", title:"Zaplanuj drogę ewakuacji z domu", desc:"Każdy domownik powinien znać dwie drogi wyjścia i miejsce zbiórki."},
+  {emoji:"📞", title:"Miej pod ręką numery alarmowe", desc:"112, a także lokalne numery do rodziny — w telefonie i na kartce w portfelu."},
+  {emoji:"🔒", title:"Zabezpiecz dane cyfrowe", desc:"Menedżer haseł, 2FA, regularne kopie zapasowe — cyberbezpieczeństwo to też bezpieczeństwo."},
+  {emoji:"🍎", title:"Nie jedz ciężko przed pracą fizyczną", desc:"Obciąża układ trawienny, obniża koncentrację, zwiększa ryzyko omdlenia."},
+  {emoji:"🧤", title:"Używaj ŚRODKÓW OCHRONY INDYWIDUALNEJ", desc:"Rękawice, okulary, ochronniki słuchu — tam gdzie są wymagane, zawsze."},
+  {emoji:"🚭", title:"Nie łącz używek z pracą", desc:"Alkohol i leki obniżają czas reakcji. Nawet 'jedno piwo' przed zmianą to ryzyko."}
+];
+
+function renderHabits() {
+  const list = document.getElementById('habitsList');
+  list.innerHTML = '';
+  habits.forEach(h => {
+    const c = document.createElement('div');
+    c.className = 'card';
+    c.innerHTML = `<h3>${h.emoji} ${h.title}</h3><p style="margin:0; color:var(--text-soft);">${h.desc}</p>`;
+    list.appendChild(c);
+  });
+}
+renderHabits();
+
+// ============ RESOURCES ============
+const resources = [
+  {
+    title: "Rządowe Centrum Bezpieczeństwa (RCB)",
+    desc: "Oficjalne komunikaty, wytyczne na sytuacje kryzysowe, aplikacja 'Alert RCB'.",
+    url: "https://www.gov.pl/web/rcb",
+    tags: ["RCB", "alarmy", "kryzys"],
+    type: "Instytucja państwowa"
+  },
+  {
+    title: "Portal Gov.pl — Bezpieczeństwo",
+    desc: "Oficjalne informacje rządu RP o bezpieczeństwie, ochronie ludności, sytuacjach kryzysowych.",
+    url: "https://www.gov.pl/web/bezpieczenstwo",
+    tags: ["rząd", "bezpieczeństwo"],
+    type: "Instytucja państwowa"
+  },
+  {
+    title: "Państwowa Inspekcja Pracy (PIP)",
+    desc: "Informacje o BHP, prawa pracownika, zgłaszanie nieprawidłowości, publikacje.",
+    url: "https://www.pip.gov.pl",
+    tags: ["BHP", "praca", "PIP"],
+    type: "Instytucja państwowa"
+  },
+  {
+    title: "CIOP-PIB — Centralny Instytut Ochrony Pracy",
+    desc: "Badania, publikacje, szkolenia z zakresu BHP. Baza wiedzy dla specjalistów.",
+    url: "https://ciop.pl",
+    tags: ["BHP", "nauka", "szkolenia"],
+    type: "Instytut badawczy"
+  },
+  {
+    title: "Polski Czerwony Krzyż (PCK)",
+    desc: "Kursy pierwszej pomocy, poradniki, wytyczne dotyczące przygotowań kryzysowych.",
+    url: "https://pck.pl",
+    tags: ["pierwsza pomoc", "PCK"],
+    type: "Organizacja"
+  },
+  {
+    title: "Światowa Organizacja Zdrowia (WHO) — Bezpieczeństwo",
+    desc: "Międzynarodowe wytyczne, raporty, publikacje o bezpieczeństwie i zdrowiu.",
+    url: "https://www.who.int",
+    tags: ["WHO", "zdrowie", "międzynarodowe"],
+    type: "Organizacja międzynarodowa"
+  },
+  {
+    title: "FEMA (USA) — Gotowość obywatelska",
+    desc: "Amerykańska agencja zarządzania kryzysowego — poradniki dla obywateli ( Ready.gov ).",
+    url: "https://www.ready.gov",
+    tags: ["FEMA", "ewakuacja", "przygotowanie"],
+    type: "Organizacja międzynarodowa"
+  },
+  {
+    title: "Czerwony Krzyż — poradniki ewakuacyjne",
+    desc: "Międzynarodowe wytyczne dotyczące plecaka ewakuacyjnego i przygotowań.",
+    url: "https://www.redcross.org/get-help/how-to-prepare-for-emergencies.html",
+    tags: ["ewakuacja", "plecak"],
+    type: "Organizacja międzynarodowa"
+  },
+  {
+    title: "Komenda Główna Państwowej Straży Pożarnej",
+    desc: "Wytyczne przeciwpożarowe, kampanie edukacyjne, statystyki.",
+    url: "https://www.gov.pl/web/kgpsp",
+    tags: ["pożar", "PSP"],
+    type: "Instytucja państwowa"
+  },
+  {
+    title: "Forum Bezpieczeństwa Ruchu Drogowego",
+    desc: "Materiały edukacyjne, statystyki, kampanie BRD.",
+    url: "https://brd24.pl",
+    tags: ["drogi", "BRD"],
+    type: "Portal edukacyjny"
+  },
+  {
+    title: "Sieciobezpieczeństwo — NASK",
+    desc: "Polskie materiały o cyberbezpieczeństwie, poradniki dla użytkowników.",
+    url: "https://bezpieczny.gov.pl",
+    tags: ["cyber", "NASK"],
+    type: "Instytucja państwowa"
+  },
+  {
+    title: "Grupy i fora dyskusyjne — poszukiwanie",
+    desc: "Szukaj grup na Facebooku, Reddicie (r/preppers, r/survival, r/BHP), forach strażackich i BHP. Zawsze weryfikuj informacje z oficjalnych źródeł.",
+    url: "https://www.reddit.com/r/preppers/",
+    tags: ["forum", "społeczność"],
+    type: "Społeczność"
+  }
+];
+
+function renderResources(filter = '') {
+  const list = document.getElementById('resourceList');
+  list.innerHTML = '';
+  const f = filter.toLowerCase().trim();
+  const filtered = resources.filter(r =>
+    !f || r.title.toLowerCase().includes(f) || r.desc.toLowerCase().includes(f) || r.tags.some(t => t.includes(f))
+  );
+  if (!filtered.length) {
+    list.innerHTML = '<div class="card">Brak wyników dla: ' + filter + '</div>';
+    return;
+  }
+  filtered.forEach(r => {
+    const item = document.createElement('div');
+    item.className = 'resource-item';
+    item.innerHTML = `
+      <div style="flex:1; min-width:200px;">
+        <div style="font-weight:600; margin-bottom:4px;">${r.title}</div>
+        <div style="color:var(--text-soft); font-size:0.88rem; margin-bottom:6px;">${r.desc}</div>
+        <div>${r.tags.map(t => `<span class="tag">${t}</span>`).join('')}<span class="tag" style="background:var(--primary); color:white; border-color:var(--primary);">${r.type}</span></div>
+      </div>
+      <a href="${r.url}" target="_blank" rel="noopener">Otwórz →</a>
+    `;
+    list.appendChild(item);
+  });
+}
+renderResources();
+document.getElementById('resourceSearch').addEventListener('input', e => renderResources(e.target.value));
+
+// ============ INIT ============
+const savedTheme = localStorage.getItem('theme');
+if (savedTheme === 'dark') {
+  document.documentElement.setAttribute('data-theme', 'dark');
+  document.getElementById('themeBtn').textContent = '☀️';
+}
+
+// Pierwsza interakcja = możliwość audio
+document.body.addEventListener('click', function firstClick() {
+  initAudio();
+  document.body.removeEventListener('click', firstClick);
+}, { once: true });
+</script>
+</body>
+</html>
